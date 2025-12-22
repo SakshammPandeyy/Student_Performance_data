@@ -1,52 +1,75 @@
 import streamlit as st
 import pandas as pd
-import numpy as np
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.preprocessing import LabelEncoder
 
-# -------------------------------
-# Page Config
-# -------------------------------
+# ---------------------------------------------------
+# Page Configuration
+# ---------------------------------------------------
 st.set_page_config(
     page_title="Student Performance Predictor",
     page_icon="🎓",
     layout="centered"
 )
 
-st.title("🎓 Student Performance Prediction")
-st.write("Predict student performance using Machine Learning")
+st.title("🎓 Student Performance Predictor")
 
-# -------------------------------
-# Load Data
-# -------------------------------
+st.markdown("""
+This application helps **predict a student's academic performance**
+based on factors like study habits, attendance, and other inputs.
+
+💡 **Why this matters in real life:**
+- Colleges can identify **at-risk students early**
+- Teachers can plan **extra support**
+- Students can understand how habits affect performance
+""")
+
+# ---------------------------------------------------
+# Load Dataset
+# ---------------------------------------------------
 @st.cache_data
 def load_data():
     df = pd.read_csv("student_performance.csv")
-    df = df.ffill()
+    df = df.ffill()  # handle missing values safely
     return df
 
 df = load_data()
 
-# -------------------------------
-# Encode categorical columns
-# -------------------------------
+st.subheader("📊 Dataset Preview")
+st.dataframe(df.head())
+
+# ---------------------------------------------------
+# Encode Categorical Columns
+# ---------------------------------------------------
+st.subheader("⚙️ Data Preparation")
+
+st.markdown("""
+Machine Learning models understand **numbers**, not text.
+So we convert categorical values (like *Yes/No*, *Male/Female*) into numbers.
+""")
+
 encoders = {}
 for col in df.select_dtypes(include="object").columns:
     le = LabelEncoder()
     df[col] = le.fit_transform(df[col])
     encoders[col] = le
 
-# -------------------------------
-# Auto-detect target column (FIX)
-# -------------------------------
-target_col = df.columns[-1]   # LAST column is target
+# ---------------------------------------------------
+# Define Features & Target (Auto-detected)
+# ---------------------------------------------------
+target_col = df.columns[-1]   # assume last column is performance
 
 X = df.drop(columns=[target_col])
 y = df[target_col]
 
-# -------------------------------
-# Train model
-# -------------------------------
+st.markdown(f"""
+🎯 **Target Variable:** `{target_col}`  
+📥 **Input Features:** {len(X.columns)} student-related factors
+""")
+
+# ---------------------------------------------------
+# Train Machine Learning Model
+# ---------------------------------------------------
 @st.cache_resource
 def train_model(X, y):
     model = RandomForestRegressor(
@@ -58,15 +81,22 @@ def train_model(X, y):
 
 model = train_model(X, y)
 
-# -------------------------------
-# Sidebar Inputs
-# -------------------------------
-st.sidebar.header("🧑‍🎓 Enter Student Details")
+st.success("✅ Machine Learning model trained successfully!")
+
+# ---------------------------------------------------
+# User Input Section
+# ---------------------------------------------------
+st.subheader("🧑‍🎓 Enter Student Details")
+
+st.markdown("""
+Adjust the values below to represent a student.
+The model will predict the **expected performance score**.
+""")
 
 input_data = {}
 
 for col in X.columns:
-    input_data[col] = st.sidebar.slider(
+    input_data[col] = st.slider(
         label=col,
         min_value=float(X[col].min()),
         max_value=float(X[col].max()),
@@ -75,9 +105,20 @@ for col in X.columns:
 
 input_df = pd.DataFrame([input_data])
 
-# -------------------------------
+# ---------------------------------------------------
 # Prediction
-# -------------------------------
+# ---------------------------------------------------
 if st.button("🔮 Predict Performance"):
     prediction = model.predict(input_df)[0]
-    st.success(f"📊 Predicted Performance Score: **{prediction:.2f}**")
+
+    st.subheader("📈 Prediction Result")
+    st.success(f"Predicted Performance Score: **{prediction:.2f}**")
+
+    st.markdown("""
+    🧠 **How to interpret this:**
+    - Higher score → Better academic performance
+    - Lower score → Student may need academic support
+
+    ⚠️ This prediction is based on historical data patterns,
+    not a final judgment.
+    """)
