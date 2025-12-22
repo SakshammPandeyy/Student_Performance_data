@@ -17,7 +17,7 @@ st.title("🎓 Student Performance Prediction")
 st.write("Predict student performance using Machine Learning")
 
 # -------------------------------
-# Load & preprocess data (cached)
+# Load Data
 # -------------------------------
 @st.cache_data
 def load_data():
@@ -27,19 +27,25 @@ def load_data():
 
 df = load_data()
 
+# -------------------------------
 # Encode categorical columns
+# -------------------------------
 encoders = {}
 for col in df.select_dtypes(include="object").columns:
     le = LabelEncoder()
     df[col] = le.fit_transform(df[col])
     encoders[col] = le
 
-# Split data
-X = df.drop("Performance", axis=1)
-y = df["Performance"]
+# -------------------------------
+# Auto-detect target column (FIX)
+# -------------------------------
+target_col = df.columns[-1]   # LAST column is target
+
+X = df.drop(columns=[target_col])
+y = df[target_col]
 
 # -------------------------------
-# Train model (cached)
+# Train model
 # -------------------------------
 @st.cache_resource
 def train_model(X, y):
@@ -57,17 +63,17 @@ model = train_model(X, y)
 # -------------------------------
 st.sidebar.header("🧑‍🎓 Enter Student Details")
 
-inputs = {}
+input_data = {}
 
 for col in X.columns:
-    inputs[col] = st.sidebar.slider(
+    input_data[col] = st.sidebar.slider(
         label=col,
         min_value=float(X[col].min()),
         max_value=float(X[col].max()),
         value=float(X[col].mean())
     )
 
-input_df = pd.DataFrame([inputs])
+input_df = pd.DataFrame([input_data])
 
 # -------------------------------
 # Prediction
